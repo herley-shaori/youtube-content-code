@@ -208,6 +208,13 @@ resource "aws_ecs_service" "web" {
   # ECS Exec is on: ECS adds its agent to every task this service starts from now on.
   enable_execute_command = true
 
+  # A task that is already running keeps the settings it started with. Changing the
+  # value below starts a new deployment, which replaces the task.
+  force_new_deployment = true
+  triggers = {
+    redeploy = "ecs-exec-on"
+  }
+
   # Apply returns once the task is running.
   wait_for_steady_state = true
 
