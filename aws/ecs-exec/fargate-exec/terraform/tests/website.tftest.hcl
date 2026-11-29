@@ -13,6 +13,10 @@ mock_provider "aws" {
     target = data.aws_iam_policy_document.ecs_tasks
     values = { json = "{}" }
   }
+  override_data {
+    target = data.aws_iam_policy_document.exec
+    values = { json = "{}" }
+  }
 }
 
 variables {
@@ -41,10 +45,26 @@ run "website_runs_on_fargate" {
   }
 }
 
-run "exec_is_off_by_default" {
+run "exec_is_on" {
   command = plan
   assert {
-    condition     = aws_ecs_service.web.enable_execute_command == false
-    error_message = "ECS Exec must be off in the starting state"
+    condition     = aws_ecs_service.web.enable_execute_command == true
+    error_message = "ECS Exec must be on for the service"
+  }
+  assert {
+    condition     = length([for s in data.aws_iam_policy_document.exec.statement : s if contains(s.actions, "ssmmessages:OpenDataChannel")]) == 1
+    error_message = "the task role must be allowed to open session channels"
+  }
+}
+
+run "sessions_are_logged" {
+  command = plan
+  assert {
+    condition     = aws_ecs_cluster.main.configuration[0].execute_command_configuration[0].logging == "OVERRIDE"
+    error_message = "the cluster must send ECS Exec sessions to its own log group"
+  }
+  assert {
+    condition     = aws_cloudwatch_log_group.exec.name == "/ecs-exec/fargate-exec-stg"
+    error_message = "unexpected name for the session log group"
   }
 }

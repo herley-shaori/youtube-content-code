@@ -19,3 +19,8 @@ output "exec_enabled" {
   description = "Whether new tasks of the service accept ECS Exec."
   value       = aws_ecs_service.web.enable_execute_command
 }
+
+output "exec_log_group" {
+  description = "Log group that records every ECS Exec session."
+  value       = aws_cloudwatch_log_group.exec.name
+}
