@@ -13,6 +13,7 @@ folder to study and try the code.
 | CI/CD for LLM apps on Amazon Bedrock (HR assistant use case) | AWS, Amazon Bedrock, Lambda, Python | [Open tutorial](aws/bedrock-cicd/bedrock-hr-assistant/) | [Watch on YouTube](https://youtu.be/vIbt29DjLuE) |
 | Updating an Amazon ECS service from Amazon ECR (Hello World website on Fargate) | AWS, Amazon ECS, Amazon ECR, GitHub Actions, Terraform | [Open tutorial](aws/ecs-cicd/fargate-website/) | Not published yet |
 | Sharing VPC subnets across accounts with AWS RAM (Lambda in a shared subnet) | AWS, AWS RAM, Amazon VPC, Lambda, Terraform | [Open tutorial](aws/vpc-sharing/shared-subnet-lambda/) | Not published yet |
+| A shell inside a Fargate container with ECS Exec (no SSH, no inbound port) | AWS, Amazon ECS, AWS Fargate, Terraform | [Open tutorial](aws/ecs-exec/fargate-exec/) | Not published yet |
 
 Video links are added once each video is published. Every folder has its own README
 that covers prerequisites, configuration, how to run it, and how to clean up any
