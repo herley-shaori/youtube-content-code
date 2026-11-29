@@ -6,12 +6,18 @@ and no SSH. The lab shows how to look inside the running container anyway, with 
 Exec.
 
 The lab is built in three steps, one commit each, so the difference between them is
-easy to read:
+easy to read in the history of this folder:
 
-1. **Starting state (this commit).** The website runs and ECS Exec is off. A request
-   to run a command in the container is refused.
-2. **Turning ECS Exec on.** The Terraform change that enables it.
-3. **Result.** The same request now opens a shell in the container.
+1. **Starting state.** The website runs and ECS Exec is off. A request to run a
+   command in the container is refused.
+2. **Turning ECS Exec on.** The service sets `enable_execute_command = true`, the
+   task role gets the permissions the ECS Exec agent needs, and the cluster records
+   every session in a log group. The task that is already running still refuses.
+3. **A new deployment.** The service replaces the running task. The same request
+   now opens a shell in the container.
+
+The code in this folder is the final state. To follow the steps yourself, check out
+each of the three commits in turn and apply it.
 
 ## Video
 
@@ -67,23 +73,61 @@ terraform apply
 
 ## Expected result
 
-Find the running task and ask for a shell in its container:
+Find the running task:
 
 ```sh
 aws ecs list-tasks --cluster fargate-exec-stg --service-name website
+```
+
+**Starting state.** Asking for a shell is refused, because ECS Exec was not enabled
+when the task was started:
+
+```sh
 aws ecs execute-command --cluster fargate-exec-stg --task <task-id> \
   --container web --interactive --command "/bin/sh"
 ```
 
-In the starting state the request is refused, because ECS Exec was not enabled when
-the task was started:
+```text
+An error occurred (InvalidParameterException) when calling the ExecuteCommand
+operation: The execute command failed because execute command was not enabled when
+the task was run or the execute command agent isn't running.
+```
+
+**After turning ECS Exec on, before the new deployment.** The service reports
+`enableExecuteCommand: true`, but the running task still reports `false` and gives
+the same error. A task keeps the settings it was started with.
+
+**After the new deployment.** The new task is ready:
 
 ```sh
 aws ecs describe-tasks --cluster fargate-exec-stg --tasks <task-id> \
-  --query "tasks[0].enableExecuteCommand"
+  --query "tasks[0].{exec:enableExecuteCommand,agents:containers[0].managedAgents[].[name,lastStatus]}"
 ```
 
-returns `false`.
+shows `true` and `ExecuteCommandAgent` in status `RUNNING`. The same
+`execute-command` request now opens a shell. Things to try inside:
+
+```sh
+env | grep APP_                          # the environment the container received
+cat /etc/nginx/conf.d/default.conf       # the configuration nginx is using
+curl -s http://localhost/health          # the website, from inside: ok
+curl -s https://checkip.amazonaws.com    # outbound HTTPS works
+```
+
+A single command works without a shell too:
+
+```sh
+aws ecs execute-command --cluster fargate-exec-stg --task <task-id> \
+  --container web --interactive --command "cat /etc/nginx/conf.d/default.conf"
+```
+
+The security group still has no inbound rule. The session is opened from inside the
+task, through AWS Systems Manager.
+
+**The trail.** Every request, refused or not, is a CloudTrail event named
+`ExecuteCommand` with the caller, the task, the container and the command. What
+happened inside each session is in the log group `/ecs-exec/fargate-exec-stg`, one
+log stream per session.
 
 ## Clean up
 
@@ -99,5 +143,12 @@ Run it from the same folder and with the same state.
   only so that it can pull its image and reach AWS APIs without a NAT gateway. Its
   security group still lets nothing in. Outside a lab, use private subnets with a NAT
   gateway or VPC endpoints.
+- A caller needs the IAM permission `ecs:ExecuteCommand`. A read-only role can see
+  the task but cannot open a session. The permission can be limited to one cluster.
+- Commands run as root inside the container, and anything changed there is gone when
+  the task is replaced. Use ECS Exec to look, and fix things through code and a new
+  deployment.
+- The session log needs `script` and `cat` in the image. The stock nginx image has
+  both.
 - The website is an illustration. The subject of the lab is how to reach a running
   container, not the website.
