@@ -1,6 +1,6 @@
 # A small website on Amazon ECS Fargate with no way in from the network: its security
-# group has no inbound rule at all. The lab then shows how to get a shell inside the
-# running container with ECS Exec.
+# group has no inbound rule at all. ECS Exec is turned on, so an authorized caller can
+# still run commands inside the running container.
 
 provider "aws" {
   profile             = var.aws_profile
@@ -69,10 +69,27 @@ resource "aws_vpc_security_group_egress_rule" "task_https" {
 
 resource "aws_ecs_cluster" "main" {
   name = local.name
+
+  # Every ECS Exec session in this cluster is written to a log group: the commands
+  # that were typed and what they printed.
+  configuration {
+    execute_command_configuration {
+      logging = "OVERRIDE"
+
+      log_configuration {
+        cloud_watch_log_group_name = aws_cloudwatch_log_group.exec.name
+      }
+    }
+  }
 }
 
 resource "aws_cloudwatch_log_group" "web" {
   name              = "/ecs/${local.name}"
+  retention_in_days = 7
+}
+
+resource "aws_cloudwatch_log_group" "exec" {
+  name              = "/ecs-exec/${local.name}"
   retention_in_days = 7
 }
 
@@ -100,12 +117,46 @@ resource "aws_iam_role_policy_attachment" "task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Used by the container while it runs. The website calls no AWS API, so this role has
-# no permissions.
+# Used by the container while it runs. The website calls no AWS API. The role only
+# carries what ECS Exec needs.
 resource "aws_iam_role" "task" {
   name                 = "${local.name}-task"
   assume_role_policy   = data.aws_iam_policy_document.ecs_tasks.json
   permissions_boundary = var.permissions_boundary_arn
+}
+
+data "aws_iam_policy_document" "exec" {
+  # The agent that ECS adds to the task opens the session through Systems Manager.
+  # It connects from inside the task outwards, so no inbound port is needed.
+  statement {
+    sid = "OpenSessionChannels"
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+    ]
+    resources = ["*"]
+  }
+
+  # The same agent writes each session to the log group of the cluster.
+  statement {
+    sid       = "FindSessionLogGroup"
+    actions   = ["logs:DescribeLogGroups"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "WriteSessionLog"
+    actions   = ["logs:CreateLogStream", "logs:DescribeLogStreams", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.exec.arn}:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "exec" {
+  name   = "ecs-exec"
+  role   = aws_iam_role.task.id
+  policy = data.aws_iam_policy_document.exec.json
 }
 
 # --- Task and service -----------------------------------------------------------------
@@ -154,8 +205,8 @@ resource "aws_ecs_service" "web" {
   desired_count   = 1
   launch_type     = "FARGATE"
 
-  # ECS Exec is off, which is also the default: nobody can run a command in the task.
-  enable_execute_command = false
+  # ECS Exec is on: ECS adds its agent to every task this service starts from now on.
+  enable_execute_command = true
 
   # Apply returns once the task is running.
   wait_for_steady_state = true
