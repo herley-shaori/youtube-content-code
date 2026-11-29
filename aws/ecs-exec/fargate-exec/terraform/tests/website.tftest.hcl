@@ -57,6 +57,14 @@ run "exec_is_on" {
   }
 }
 
+run "running_task_is_replaced" {
+  command = plan
+  assert {
+    condition     = aws_ecs_service.web.force_new_deployment == true && aws_ecs_service.web.triggers["redeploy"] == "ecs-exec-on"
+    error_message = "the service must start a new deployment so the running task picks up ECS Exec"
+  }
+}
+
 run "sessions_are_logged" {
   command = plan
   assert {
