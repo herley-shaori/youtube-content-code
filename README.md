@@ -14,6 +14,8 @@ folder to study and try the code.
 | Updating an Amazon ECS service from Amazon ECR (Hello World website on Fargate) | AWS, Amazon ECS, Amazon ECR, GitHub Actions, Terraform | [Open tutorial](aws/ecs-cicd/fargate-website/) | Not published yet |
 | Sharing VPC subnets across accounts with AWS RAM (Lambda in a shared subnet) | AWS, AWS RAM, Amazon VPC, Lambda, Terraform | [Open tutorial](aws/vpc-sharing/shared-subnet-lambda/) | Not published yet |
 | A shell inside a Fargate container with ECS Exec (no SSH, no inbound port) | AWS, Amazon ECS, AWS Fargate, Terraform | [Open tutorial](aws/ecs-exec/fargate-exec/) | Not published yet |
+| Who answers a DNS query, from a laptop and from inside a VPC | AWS, Amazon VPC, Route 53 Resolver, Terraform | [Open tutorial](aws/dns-cloudflare/dns-query-path/) | Not published yet |
+| A Cloudflare name pointed at an Application Load Balancer over HTTPS (DNS only and proxied) | AWS, Elastic Load Balancing, ACM, Cloudflare, Terraform | [Open tutorial](aws/dns-cloudflare/cloudflare-to-alb/) | Not published yet |
 
 Video links are added once each video is published. Every folder has its own README
 that covers prerequisites, configuration, how to run it, and how to clean up any
