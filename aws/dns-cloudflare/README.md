@@ -9,3 +9,4 @@ application code: the evidence is what `dig` and `curl` print.
 | --- | --- |
 | [dns-query-path](dns-query-path/) | Who answers a DNS query from a laptop and from an EC2 instance inside a VPC, and what the two VPC DNS attributes do |
 | [cloudflare-to-alb](cloudflare-to-alb/) | A name in a Cloudflare zone pointed at an Application Load Balancer over HTTPS, as DNS only and as proxied |
+| [subdomain-delegation](subdomain-delegation/) | One subdomain delegated from Cloudflare to Route 53, with a weighted name, a failover name with a health check, and an alias to a load balancer |

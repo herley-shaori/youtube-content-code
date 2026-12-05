@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (ignored by Git) and fill in your own values.
+# The Cloudflare token does not go in this file: pass it as TF_VAR_cloudflare_api_token.
+
+account_id  = "YOUR_ACCOUNT_ID"
+aws_profile = "my-profile"
+
+# Set this when the profile signs in to another account of the organization first.
+# assume_role_name = "OrganizationAccountAccessRole"
+
+cloudflare_zone_name = "example.com"
+delegated_zone       = "aws.example.com"
+
+# Weights of server 1 and server 2 on the weighted name.
+# weights = [50, 50]
+
+# false stops server 1 to trigger the failover.
+# primary_running = false
